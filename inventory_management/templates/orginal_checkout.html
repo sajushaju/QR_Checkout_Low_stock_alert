@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Checkout - QR Code Scanner</title>
+
+    <!-- jQuery CDN -->
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+
+    <!-- HTML5 QR Code Library -->
+    <script src="https://cdn.jsdelivr.net/npm/html5-qrcode/minified/html5-qrcode.min.js"></script>
+
+    <!-- Styling -->
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 0;
+            padding: 0;
+            background-color: #f4f4f9;
+            color: #333;
+        }
+        header {
+            background-color: #007bff;
+            color: white;
+            padding: 15px;
+            text-align: center;
+        }
+        h1 {
+            font-size: 2em;
+            margin: 0;
+        }
+        .container {
+            max-width: 800px;
+            margin: 20px auto;
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
+        }
+        #qr-reader {
+            width: 100%;
+            max-width: 400px;
+            margin: 20px auto;
+        }
+        #result {
+            background: #f9f9f9;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            text-align: center;
+            margin-bottom: 20px;
+        }
+        ul#cart-items {
+            list-style-type: none;
+            padding: 0;
+        }
+        ul#cart-items li {
+            margin: 10px 0;
+            padding: 15px;
+            background: #e9ecef;
+            border: 1px solid #ccc;
+            border-radius: 5px;
+        }
+        button {
+            padding: 10px 20px;
+            font-size: 16px;
+            background: #007bff;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            margin: 5px 0;
+        }
+        button:hover {
+            background: #0056b3;
+        }
+        .btn-success {
+            background: #28a745;
+        }
+        .btn-success:hover {
+            background: #218838;
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <h1>QR Code Scanner Checkout</h1>
+    </header>
+    <div class="container">
+        <!-- QR Code Scanner Section -->
+        <h2>Scan Your Products</h2>
+        <div id="qr-reader"></div>
+        <div id="result">Scan a QR code to add a product to your cart.</div>
+
+        <!-- Shopping Cart Section -->
+        <h2>Shopping Cart</h2>
+        <ul id="cart-items">
+            <li>No products scanned yet.</li>
+        </ul>
+
+        <!-- Control Buttons -->
+        <button id="start-scanning">Start Scanning</button>
+        <button id="stop-scanning" disabled>Stop Scanning</button>
+        <button class="btn btn-success"><a href="{% url 'conform' %}" style="text-decoration:none;color:white;" >Proceed to Checkout</a></button>
+        <button class="btn btn-primary"><a href="{% url 'product_list' %}" style="text-decoration:none;color:white;" >Product List</a></button>
+
+    </div>
+
+    <!-- JavaScript Code -->
+    <script>
+        let html5QrCode;
+        let scannedCart = [];
+
+        function startScanner() {
+            html5QrCode = new Html5Qrcode("qr-reader");
+
+            html5QrCode.start(
+                { facingMode: "environment" },
+                { fps: 10, qrbox: 250 },
+                (decodedText) => {
+                    try {
+                        const productData = JSON.parse(decodedText);
+                        updateCart(productData);
+                    } catch (error) {
+                        alert("Invalid QR Code data!");
+                    }
+                },
+                (errorMessage) => {
+                    console.log("QR Code scan error: ", errorMessage);
+                }
+            ).then(() => {
+                document.getElementById("start-scanning").disabled = true;
+                document.getElementById("stop-scanning").disabled = false;
+            }).catch((err) => {
+                console.error("Error starting scanner: ", err);
+            });
+        }
+
+        function stopScanner() {
+            if (html5QrCode) {
+                html5QrCode.stop().then(() => {
+                    document.getElementById("start-scanning").disabled = false;
+                    document.getElementById("stop-scanning").disabled = true;
+                    document.getElementById("result").innerText = "Scanning stopped.";
+                }).catch((err) => {
+                    console.error("Error stopping scanner: ", err);
+                });
+            }
+        }
+
+        function updateCart(productData) {
+            $.ajax({
+                type: "POST",
+                url: "{% url 'add_to_cart' %}",
+                headers: {
+                    'X-CSRFToken': "{{ csrf_token }}",
+                },
+                contentType: "application/json",
+                data: JSON.stringify({
+                    product_id: productData.product_id,
+                    quantity: productData.quantity || 1,
+                }),
+                success: function(response) {
+                    if (response.success) {
+                        alert(response.message);
+                        const cartItem = response.cart_item;
+                        const existingItemIndex = scannedCart.findIndex(item => item.product_id === cartItem.product_id);
+
+                        if (existingItemIndex > -1) {
+                            scannedCart[existingItemIndex].quantity = cartItem.quantity;
+                        } else {
+                            scannedCart.push(cartItem);
+                        }
+                        updateCartUI();
+                    } else {
+                        alert(response.message);
+                    }
+                },
+                error: function(error) {
+                    console.error("Error updating cart:", error);
+                }
+            });
+        }
+
+        function updateCartUI() {
+            const cartItems = document.getElementById("cart-items");
+            cartItems.innerHTML = "";
+
+            if (scannedCart.length === 0) {
+                cartItems.innerHTML = "<li>No products scanned yet.</li>";
+                return;
+            }
+
+            scannedCart.forEach(item => {
+                const li = document.createElement("li");
+                li.textContent = `Product: ${item.product_name}, Quantity: ${item.quantity}, Price: $${item.price}`;
+                cartItems.appendChild(li);
+            });
+        }
+
+        document.getElementById("start-scanning").addEventListener("click", startScanner);
+        document.getElementById("stop-scanning").addEventListener("click", stopScanner);
+    </script>
+</body>
+</html>

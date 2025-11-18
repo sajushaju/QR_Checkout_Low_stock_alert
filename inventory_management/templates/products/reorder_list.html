@@ -1,0 +1,100 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block content %}
+
+<div class="pcoded-content">
+    <!-- Page-header start -->
+    <div class="page-header">
+        <div class="page-block">
+            <div class="row align-items-center">
+                <div class="col-md-8">
+                    <div class="page-header-title">
+                        <h5 class="m-b-10">Reorder</h5>
+                        <p class="m-b-0">Reorder List View.</p>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <ul class="breadcrumb">
+                        <li class="breadcrumb-item">
+                            <a href="#"><i class="fa fa-home"></i></a>
+                        </li>
+                        <li class="breadcrumb-item"><a href="#!">Reorder List</a></li>
+
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+    <!-- Page-header end -->
+
+    <div class="pcoded-inner-content">
+        <!-- Main-body start -->
+        <div class="main-body">
+            <div class="page-wrapper">
+                <div class="page-body">
+                    <!-- Basic table card start -->
+                    <div class="card">
+                        <div class="card-header">
+                            <h5>Reorder List</h5>
+                            <span>View and manage reorder requests below:</span>
+                            <div class="card-header-right">
+                                <ul class="list-unstyled card-option">
+                                    <li><i class="fa fa-wrench open-card-option"></i></li>
+                                    <li><i class="fa fa-window-maximize full-card"></i></li>
+                                    <li><i class="fa fa-minus minimize-card"></i></li>
+                                    <li><i class="fa fa-refresh reload-card"></i></li>
+                                    <li><i class="fa fa-trash close-card"></i></li>
+                                </ul>
+                            </div>
+                        </div>
+                        <div class="card-block table-border-style">
+                            <div class="table-responsive">
+                                <table class="table table-striped table-hover datatable">
+                                    <thead class="thead-dark">
+                                        <tr>
+                                            <th>Product</th>
+                                            <th>Quantity</th>
+                                            <th>Requested By</th>
+                                            <th>Requested At</th>
+                                            <th>Supplier</th>
+                                            <th>Supplier Notified</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {% for reorder in reorders %}
+                                            <tr>
+                                                <td>{{ reorder.product.name }}</td>
+                                                <td>{{ reorder.quantity }}</td>
+                                                <td>{{ reorder.requested_by.username }}</td>
+                                                <td>{{ reorder.requested_at }}</td>
+                                                <td>
+                                                    {% if reorder.product.supplier %}
+                                                        {{ reorder.product.supplier.name }} -
+                                                        <a href="mailto:{{ reorder.product.supplier.email }}">
+                                                            {{ reorder.product.supplier.email }}
+                                                        </a>
+                                                    {% else %}
+                                                        No Supplier
+                                                    {% endif %}
+                                                </td>
+                                                <td>{{ reorder.supplier_notified|yesno:"Yes,No" }}</td>
+                                            </tr>
+                                        {% empty %}
+                                            <tr>
+                                                <td colspan="6" class="text-center">No reorder requests found.</td>
+                                            </tr>
+                                        {% endfor %}
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                    <!-- Basic table card end -->
+                </div>
+            </div>
+        </div>
+    </div>
+    <!-- Main-body end -->
+</div>
+
+{% endblock %}

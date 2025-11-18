@@ -1,0 +1,72 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block content %}
+
+<div class="pcoded-content">
+                        <!-- Page-header start -->
+                        <div class="page-header">
+                            <div class="page-block">
+                                <div class="row align-items-center">
+                                    <div class="col-md-8">
+                                             <div class="page-header-title">
+                    <h5 class="m-b-10">Inventory Management Dashboard</h5>
+                    <p class="m-b-0">Track and manage all your inventory data in one place</p>
+                </div>
+                                    </div>
+                                    <div class="col-md-4">
+                                        <ul class="breadcrumb">
+                                            <li class="breadcrumb-item">
+                                                <a href="#"> <i class="fa fa-home"></i> </a>
+                                        <li class="breadcrumb-item">
+                                            <a href="{% url 'product_list' %}">Product List</a></li>
+                                        <li class="breadcrumb-item active">{{ form.instance.pk|yesno:"Update Product,Create Product" }}</li>
+                                        </ul>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+<div class="pcoded-inner-content">
+                            <!-- Main-body start -->
+    <div class="main-body">
+        <div class="page-wrapper">
+        <h1>{{ form.instance.pk|yesno:"Update Product,Create Product" }}</h1>
+
+    </div>
+    <div class="col-lg-9">
+        <form method="post" class="form-horizontal" enctype="multipart/form-data">
+            {% csrf_token %}
+            <div class="card mb-4">
+                <div class="card-header">
+                    <strong>Adjust Stock for {{ product.name }}</strong>
+                </div>
+                <div class="card-body">
+
+                    <!-- Group: Product Details -->
+                    <div class="mb-4 p-3 border rounded shadow-sm">
+                                   {% csrf_token %}
+
+                        <div class="row form-group mb-3">
+                            <div class="col-md-3">
+                                <label class="form-control-label">Update Quantity</label>
+                            </div>
+                            <div class="col-md-9">
+                                {{ form.adjustment }}
+
+                            </div>
+                        </div>
+            <div class="card-footer">
+                    <button type="submit" class="btn btn-primary btn-sm">
+                        <i class="fa fa-dot-circle-o"></i> Save
+                    </button>
+                    <a href="{% url 'product' %}" class="btn btn-secondary btn-sm">
+                        <i class="fa fa-arrow-left"></i> Back to product List
+                    </a>
+                </div>
+                    </div>
+                </div>
+            </div>
+        </form>
+    </div>
+</main>
+{% endblock %}

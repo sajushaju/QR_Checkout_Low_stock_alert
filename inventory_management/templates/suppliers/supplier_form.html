@@ -1,0 +1,93 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block content %}
+
+<div class="pcoded-content">
+    <!-- Page-header start -->
+    <div class="page-header">
+        <div class="page-block">
+            <div class="row align-items-center">
+                <div class="col-md-8">
+                    <div class="page-header-title">
+                        <h5 class="m-b-10">Add Supplier</h5>
+                        <p class="m-b-0">Add your new supplier details below</p>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <ul class="breadcrumb">
+                        <li class="breadcrumb-item">
+                            <a href="#"> <i class="fa fa-home"></i> </a>
+                        </li>
+                        <li class="breadcrumb-item active">Supplier Form</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+    <!-- Page-header end -->
+
+    <!-- Main-body start -->
+    <div class="main-body">
+        <div class="page-wrapper">
+            <div class="col-lg-9 mx-auto">
+                <form method="post" class="form-horizontal" enctype="multipart/form-data">
+                    {% csrf_token %}
+                    <div class="card mb-4">
+                        <div class="card-header">
+                            <strong>Supplier Form</strong>
+                        </div>
+                        <div class="card-body">
+                            <!-- Group: Supplier Details -->
+                            <div class="mb-4 p-3 border rounded shadow-sm">
+                                <h5 class="mb-3">Supplier Details</h5>
+                                <div class="row form-group mb-3">
+                                    <div class="col-md-3">
+                                        <label class="form-control-label">Name</label>
+                                    </div>
+                                    <div class="col-md-9">
+                                        {{ form.name }}
+                                    </div>
+                                </div>
+                                <div class="row form-group mb-3">
+                                    <div class="col-md-3">
+                                        <label class="form-control-label">Contact Number</label>
+                                    </div>
+                                    <div class="col-md-9">
+                                        {{ form.contact_number }}
+                                    </div>
+                                </div>
+                                <div class="row form-group mb-3">
+                                    <div class="col-md-3">
+                                        <label class="form-control-label">Email</label>
+                                    </div>
+                                    <div class="col-md-9">
+                                        {{ form.email }}
+                                    </div>
+                                </div>
+                                <div class="row form-group mb-3">
+                                    <div class="col-md-3">
+                                        <label class="form-control-label">Address</label>
+                                    </div>
+                                    <div class="col-md-9">
+                                        {{ form.address }}
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="card-footer">
+                            <button type="submit" class="btn btn-primary btn-sm" >
+                                <i class="fa fa-dot-circle-o"></i> Save
+                            </button>
+                            <a href="{% url 'supplier_list' %}" class="btn btn-secondary btn-sm">
+                                <i class="fa fa-arrow-left"></i> Back to Supplier List
+                            </a>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+    <!-- Main-body end -->
+</div>
+
+{% endblock %}

@@ -1,0 +1,566 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Checkout - Scan QR Code</title>
+
+    <!-- jQuery CDN -->
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+
+    <!-- HTML5 QR Code Library -->
+<script src="https://cdn.jsdelivr.net/npm/html5-qrcode/minified/html5-qrcode.min.js">
+
+</script>
+</head>
+<body>
+
+    <h1>Checkout</h1>
+
+    <!-- QR Code Scanning Section -->
+    <div id="qr-reader" style="width: 500px; height: 500px;"></div>
+    <div id="result">Scan a QR Code to confirm your order</div>
+
+    <!-- Button to Start Scanning -->
+    <button id="start-scanning">Start Scanning</button>
+
+    <!-- JavaScript Code -->
+    <script type="text/javascript">
+      let scanner;
+
+      // Function to initialize QR code scanner
+      function startScanner() {
+        const html5QrCode = new Html5Qrcode("qr-reader");
+
+        // Start scanning
+        html5QrCode.start(
+          { facingMode: "environment" }, // Use the back camera for scanning
+          {
+            fps: 10,    // Frames per second
+            qrbox: 250  // Size of the scanning area
+          },
+          // On success callback
+          (decodedText, decodedResult) => {
+            console.log(decodedText);  // This is the order data in string form
+            document.getElementById("result").innerText = "QR Code Data: " + decodedText;
+
+            // Parse the order data (you can use JSON.parse to get the original order data)
+            const orderData = JSON.parse(decodedText);
+
+            // Send the order data to Django backend via AJAX
+            handleOrderData(orderData);
+          },
+          // On error callback
+          (errorMessage) => {
+            console.error(errorMessage);
+          }
+        ).catch(err => {
+          console.error('Error initializing QR scanner:', err);
+        });
+      }
+
+      // Function to handle the order data after decoding the QR code
+      function handleOrderData(orderData) {
+        // Send the order data to a Django view using AJAX
+        fetch('/confirm_order/', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'X-CSRFToken': getCookie('csrftoken')  // Include CSRF token for Django
+          },
+          body: JSON.stringify({ order_data: orderData })
+        })
+        .then(response => response.json())
+        .then(data => {
+          console.log('Order Confirmed:', data);
+          alert('Order confirmed successfully!');
+        })
+        .catch(error => {
+          console.error('Error:', error);
+          alert('There was an error confirming the order.');
+        });
+      }
+
+      // Function to get CSRF token (Django security feature)
+      function getCookie(name) {
+        let cookieValue = null;
+        if (document.cookie && document.cookie !== '') {
+          const cookies = document.cookie.split(';');
+          for (let i = 0; i < cookies.length; i++) {
+            const cookie = cookies[i].trim();
+            if (cookie.substring(0, name.length + 1) === (name + '=')) {
+              cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+              break;
+            }
+          }
+        }
+        return cookieValue;
+      }
+
+      // Add event listener for the scanning button
+      document.getElementById('start-scanning').addEventListener('click', startScanner);
+    </script>
+
+</body>
+</html>
+
+
+
+
+<!DOCTYPE html>
+{% load static %}
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Product List</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.0.2/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-EVSTQN3/azprG1Anm3QDgpJLIm9Nao0Yz1ztcQTwFspd3yD65VohhpuuCOmLASjC" crossorigin="anonymous">
+
+
+</head>
+
+<body>
+
+
+    <div class="container mt-4">
+        <h1 class="text-center">Product List</h1>
+        <div class="row">
+            {% for product in products %}
+                <div class="col-md-4">
+                    <div class="card mb-3">
+                        <div class="card-body">
+                            <h5 class="card-title">{{ product.name }}</h5>
+                            <p>Price: ${{ product.price }}</p>
+                            <p>Stock: {{ product.stock_quantity }}</p>
+                              {% if product.discount > 0 %}
+                            <p class="badge bg-success"><strong>offer</strong></p>
+                             {% endif %}
+
+                            <img src="{{ product.qr_code.url }}" alt="{{ product.name }} QR Code" class="img-fluid">
+                            <button class="btn btn-primary mt-2 add-to-cart-btn" data-id="{{ product.id }}">Add to Cart</button>
+                        </div>
+                    </div>
+                </div>
+            {% endfor %}
+        </div>
+
+
+        <ul id="cart" class="list-group">
+            <!-- Cart items will be dynamically added here -->
+        </ul>
+
+        <button class="btn-success"><a href="{% url 'conform' %}">CONFORM</a></button>
+                <button class="btn-success"><a href="{% url 'scanner' %}">Scan QR</a></button>
+
+
+    </div>
+
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <script>
+        $(document).ready(function () {
+            $('.add-to-cart-btn').click(function () {
+                const productId = $(this).data('id');
+                const quantity = prompt('Enter quantity: ', 1);
+
+                if (quantity > 0) {
+                    $.ajax({
+                        url: '/add_to_cart/',
+                        method: 'POST',
+                        headers: { 'X-CSRFToken': getCookie('csrftoken') },
+                        contentType: 'application/json',
+                        data: JSON.stringify({ product_id: productId, quantity: quantity }),
+                        success: function (response) {
+                            if (response.success) {
+                                alert(response.message);
+                            } else {
+                                alert(response.message);
+                            }
+                        }
+                    });
+                }
+            });
+
+            function getCookie(name) {
+                let cookieValue = null;
+                if (document.cookie && document.cookie !== '') {
+                    const cookies = document.cookie.split(';');
+                    for (let i = 0; i < cookies.length; i++) {
+                        const cookie = cookies[i].trim();
+                        if (cookie.startsWith(name + '=')) {
+                            cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                            break;
+                        }
+                    }
+                }
+                return cookieValue;
+            }
+        });
+    </script>
+
+</body>
+</html>
+
+
+
+
+{% extends 'base.html' %}
+{% load static %}
+{% block content %}
+
+<div class="pcoded-content">
+    <!-- Page-header start -->
+    <div class="page-header">
+        <div class="page-block">
+            <div class="row align-items-center">
+                <div class="col-md-8">
+                    <div class="page-header-title">
+                        <h5 class="m-b-10">Reorder</h5>
+                        <p class="m-b-0">Reorder List View.</p>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <ul class="breadcrumb">
+                        <li class="breadcrumb-item">
+                            <a href="{% url 'admin_dashboard' %}"><i class="fa fa-home"></i></a>
+                        </li>
+                        <li class="breadcrumb-item"><a href="#!">Reorder List</a></li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+    <!-- Page-header end -->
+
+    <div class="pcoded-inner-content">
+        <!-- Main-body start -->
+        <div class="main-body">
+            <div class="page-wrapper">
+                <div class="page-body">
+                    <!-- Reorder List -->
+                    <div class="card">
+                        <div class="card-header">
+                            <h5>Reorder List</h5>
+                            <span>View and manage reorder requests below:</span>
+                        </div>
+                        <div class="card-block table-border-style">
+                            <div class="table-responsive">
+                                <table class="table table-striped table-hover datatable">
+                                    <thead class="thead-dark">
+                                        <tr>
+                                            <th>Product Name</th>
+                                            <th>Category</th>
+                                            <th>Stock Quantity</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {% for product in total_products %}
+                                            <tr>
+                                                <td>{{ product.name }}</td>
+                                                <td>{{ product.category.name }}</td>
+                                                <td>{{ product.stock_quantity }}</td>
+                                            </tr>
+                                        {% empty %}
+                                            <tr>
+                                                <td colspan="3" class="text-center">No products available for reorder.</td>
+                                            </tr>
+                                        {% endfor %}
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Stockout Items Section -->
+                    <div class="report-section mt-5">
+                        <h3 class="section-title">Stockout Items</h3>
+                        <p class="section-description">Items currently out of stock:</p>
+                        <div class="table-responsive">
+                            <table class="table table-bordered">
+                                <thead class="thead-dark">
+                                    <tr>
+                                        <th>Product Name</th>
+                                        <th>Category</th>
+                                        <th>Stock Quantity</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for item in stockout_items %}
+                                        <tr>
+                                            <td>{{ item.name }}</td>
+                                            <td>{{ item.category.name }}</td>
+                                            <td>{{ item.stock_quantity }}</td>
+                                        </tr>
+                                    {% empty %}
+                                        <tr>
+                                            <td colspan="3" class="text-center">No stockout items found.</td>
+                                        </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- Print Report Button -->
+                    <div class="text-center mt-4">
+                        <button class="btn btn-primary" onclick="printReport()">Print Report</button>
+                    </div>
+
+                </div>
+            </div>
+        </div>
+    </div>
+    <!-- Main-body end -->
+</div>
+
+<!-- Style for Print Layout -->
+<style>
+    .report-content {
+        padding: 20px;
+        font-family: Arial, sans-serif;
+    }
+    .report-header {
+        margin-bottom: 40px;
+    }
+    .report-header h1 {
+        font-size: 2em;
+        margin-bottom: 5px;
+    }
+    .report-section {
+        margin-bottom: 30px;
+    }
+    .section-title {
+        font-size: 1.5em;
+        margin-bottom: 10px;
+    }
+    .section-description {
+        margin-bottom: 20px;
+        font-size: 1em;
+        color: #555;
+    }
+    .table {
+        width: 100%;
+        margin-bottom: 20px;
+    }
+    .table-bordered {
+        border: 1px solid #ddd;
+    }
+    .thead-dark th {
+        background-color: #343a40;
+        color: #fff;
+        text-align: center;
+    }
+    .text-center {
+        text-align: center;
+    }
+    /* Print Specific Styles */
+    @media print {
+        body * {
+            visibility: hidden;
+        }
+        .report-content, .report-content * {
+            visibility: visible;
+        }
+        .report-content {
+            position: absolute;
+            top: 0;
+            left: 0;
+        }
+    }
+</style>
+
+<!-- JavaScript for Print Functionality -->
+<script>
+    function printReport() {
+        var content = `
+            <div class="report-content">
+                <div class="report-header">
+                    <h1>Product Reorder Report</h1>
+                    <p>Generated on: {{ current_date }}</p>
+                </div>
+
+                <div class="report-section">
+                    <h3 class="section-title">Reorder List</h3>
+                    <table class="table table-bordered">
+                        <thead>
+                            <tr>
+                                <th>Product Name</th>
+                                <th>Category</th>
+                                <th>Stock Quantity</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for product in total_products %}
+                                <tr>
+                                    <td>{{ product.name }}</td>
+                                    <td>{{ product.category.name }}</td>
+                                    <td>{{ product.stock_quantity }}</td>
+                                </tr>
+                            {% empty %}
+                                <tr>
+                                    <td colspan="3" class="text-center">No products available for reorder.</td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="report-section">
+                    <h3 class="section-title">Stockout Items</h3>
+                    <table class="table table-bordered">
+                        <thead>
+                            <tr>
+                                <th>Product Name</th>
+                                <th>Category</th>
+                                <th>Stock Quantity</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for item in stockout_items %}
+                                <tr>
+                                    <td>{{ item.name }}</td>
+                                    <td>{{ item.category.name }}</td>
+                                    <td>{{ item.stock_quantity }}</td>
+                                </tr>
+                            {% empty %}
+                                <tr>
+                                    <td colspan="3" class="text-center">No stockout items found.</td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        `;
+
+        var printWindow = window.open('', '', 'height=800,width=1200');
+        printWindow.document.write('<html><head><title>Product Reorder Report</title>');
+        printWindow.document.write('<link rel="stylesheet" href="https://stackpath.bootstrapcdn.com/bootstrap/4.3.1/css/bootstrap.min.css">');
+        printWindow.document.write('</head><body>');
+        printWindow.document.write(content);
+        printWindow.document.write('</body></html>');
+        printWindow.document.close();
+        printWindow.print();
+    }
+</script>
+
+{% endblock %}
+
+
+catogery list
+----------------------
+
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}
+    Student Registration
+{% endblock %}
+
+{% block content %}
+<div class="pcoded-content">
+    <!-- Page-header start -->
+    <div class="page-header">
+        <div class="page-block">
+            <div class="row align-items-center">
+                <div class="col-md-8">
+                    <div class="page-header-title">
+                        <h5 class="m-b-10">Category List</h5>
+                        <p class="m-b-0">Track and manage all your category list in one place</p>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <ul class="breadcrumb">
+                        <li class="breadcrumb-item">
+                            <a href="#"><i class="fa fa-home"></i></a>
+                        </li>
+                        <li class="breadcrumb-item active">Categories</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Content -->
+    <div class="pcoded-inner-content">
+        <div class="main-body">
+            <div class="page-wrapper">
+                <section class="section">
+                    <div id="main-div">
+                        <div class="row">
+                            <div class="col-lg-12">
+                                <div class="card">
+                                    <div class="card-body">
+                                        <div class="table-responsive">
+                                            <table class="table table-striped table-hover table datatable bg-">
+                                                <thead class="thead-dark">
+                                                    <tr>
+                                                        <th>Name</th>
+                                                        <th>Category</th>
+                                                        <th>Description</th>
+                                                        <th>Action</th>
+                                                    </tr>
+                                                </thead>
+                                          <tbody>
+{% for category in categories %}
+    {% if not category.parent %}
+    <tr id="cat-{{ category.id }}">
+        <td>
+            {% if category.subcategories.all %}
+                <button class="btn btn-sm btn-secondary toggle-subcat" data-cat="{{ category.id }}">+</button>
+            {% endif %}
+            {{ category.name }}
+        </td>
+        <td>{{ category.description }}</td>
+        <td>-</td>
+        <td>
+            <a href="{% url 'edit_category' category.id %}" class="btn btn-primary btn-sm">Edit</a>
+            <a href="{% url 'delete_category' category.id %}" class="btn btn-danger btn-sm">Delete</a>
+        </td>
+    </tr>
+
+    {% for sub in category.subcategories.all %}
+    <tr class="subcat subcat-{{ category.id }}" style="display: none;">
+        <td>↳ {{ sub.name }}</td>
+        <td>{{ sub.description }}</td>
+        <td>{{ sub.parent.name }}</td>
+        <td>
+            <a href="{% url 'edit_category' sub.id %}" class="btn btn-sm btn-primary">Edit</a>
+            <a href="{% url 'delete_category' sub.id %}" class="btn btn-sm btn-danger">Delete</a>
+        </td>
+    </tr>
+    {% endfor %}
+    {% endif %}
+{% endfor %}
+</tbody>
+
+                                            </table>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    document.querySelectorAll('.toggle-subcat').forEach(btn => {
+        btn.addEventListener('click', function () {
+            const catId = this.getAttribute('data-cat');
+            const subRows = document.querySelectorAll('.subcat-' + catId);
+            subRows.forEach(row => {
+                if (row.style.display === 'none') {
+                    row.style.display = 'table-row';
+                    btn.textContent = '−';
+                } else {
+                    row.style.display = 'none';
+                    btn.textContent = '+';
+                }
+            });
+        });
+    });
+</script>
+
+{% endblock %}

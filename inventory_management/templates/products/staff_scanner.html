@@ -1,0 +1,208 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block content %}
+
+<div class="pcoded-content">
+    <!-- Page-header start -->
+    <div class="page-header">
+        <div class="page-block">
+            <div class="row align-items-center">
+                <div class="col-md-8">
+                    <div class="page-header-title">
+                        <h5 class="m-b-10">Inventory Management Dashboard</h5>
+                        <p class="m-b-0">Track and manage all your inventory data in one place</p>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <ul class="breadcrumb">
+                        <li class="breadcrumb-item">
+                            <a href="#"> <i class="fa fa-home"></i> </a>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+    <!-- Page-header end -->
+
+    <!-- Main-body start -->
+    <div class="main-body">
+        <div class="page-wrapper">
+            <div class="col-lg-12">
+                <div class="card">
+                      <div class="container mt-5">
+        <h1 class="text-center">Scan Checkout QR</h1>
+                    <div class="card-body">
+
+        <!-- QR Code Scanning Section -->
+        <div id="qr-reader" style="width: 400px; height: 400px; margin: 0 auto;"></div>
+        <div id="result" class="text-center mt-3">Scan a QR Code to confirm your order</div>
+
+        <!-- Button to Start Scanning -->
+        <div class="text-center mt-3">
+            <button id="start-scanning" class="btn btn-primary">Start Scanning</button>
+            <button id="make-billing" class="btn btn-success ml-2" disabled>Billing</button>
+        </div>
+
+        <!-- Product Details Table -->
+        <div class="mt-4" id="product-table-container" style="display: none;">
+            <table id="product-table" class="table table-bordered table-striped">
+                <thead>
+                    <tr>
+                        <th>Product</th>
+                        <th>Quantity</th>
+                        <th>Price</th>
+                        <th>Total</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <!-- Product rows will be inserted here -->
+                </tbody>
+            </table>
+
+            <!-- Total Cost -->
+            <div id="total-cost" class="mt-3 text-center" style="font-size: 20px;"></div>
+        </div>
+    <button><a href="{% url 'scan_checkout_qr' %}" class="btn btn-warning">Billing</a></button>
+    </div>
+
+        </div>
+            </div>
+        </div>
+    </div>
+        </div>
+
+
+    <script type="text/javascript">
+        let html5QrCode;
+        let scannedData = null;
+
+        // Initialize QR Code Scanner
+        function startScanner() {
+            html5QrCode = new Html5Qrcode("qr-reader");
+
+            // Start scanning
+            html5QrCode.start(
+                { facingMode: "environment" },
+                { fps: 10, qrbox: 250 },
+                (decodedText) => {
+                    console.log("Scanned QR Data:", decodedText);
+                    document.getElementById("result").innerText = "QR Code Data: " + decodedText;
+
+                    // Enable the "Make Billing" button
+                    document.getElementById("make-billing").disabled = false;
+                    scannedData = decodedText;
+
+                    // Stop scanning after a successful scan
+                    stopScanner();
+                },
+                (errorMessage) => {
+                    console.error("QR Error:", errorMessage);
+                }
+            ).catch((err) => {
+                console.error("Error initializing scanner:", err);
+            });
+        }
+
+        // Stop the QR scanner
+        function stopScanner() {
+            if (html5QrCode) {
+                html5QrCode.stop().then(() => {
+                    console.log("Scanner stopped.");
+                }).catch((err) => {
+                    console.error("Error stopping scanner:", err);
+                });
+            }
+        }
+
+        // Submit data for billing
+        function submitToBilling() {
+            if (!scannedData) {
+                console.error("No scanned data available");
+                return;
+            }
+
+            // Parse the scanned QR data into JSON
+            let qrData;
+            try {
+                qrData = JSON.parse(scannedData); // Ensure the scannedData is parsed correctly
+            } catch (error) {
+                console.error("Error parsing scanned QR data:", error);
+                return;
+            }
+
+            fetch("/scan_customer_qr/", {  // Make sure this matches the URL in your Django view
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json",
+                    "X-CSRFToken": getCookie("csrftoken"),
+                },
+                body: JSON.stringify({ qr_data: qrData }), // Send the parsed JSON as 'qr_data'
+            })
+            .then((response) => {
+                if (response.ok) {
+                    return response.json(); // Process JSON response
+                } else {
+                    console.error("Error response from backend:", response);
+                    throw new Error("Failed to process billing.");
+                }
+            })
+            .then((data) => {
+                if (data.products && Array.isArray(data.products)) {
+                    displayBillingData(data);  // Call function to display billing data in a table
+                } else {
+                    console.error("Invalid data format received:", data);
+                    alert("Error: Invalid billing data received.");
+                }
+            })
+            .catch((error) => console.error("Error processing billing:", error));
+        }
+
+        // Display billing data in a table
+        function displayBillingData(data) {
+            const productTable = document.getElementById("product-table");
+            const tableBody = productTable.querySelector("tbody");
+
+            // Clear previous rows
+            tableBody.innerHTML = "";
+
+            // Add rows for each product
+            data.products.forEach(item => {
+                const row = document.createElement("tr");
+                row.innerHTML = `
+                    <td>${item.products}</td>
+                    <td>${item.quantity}</td>
+                    <td>$${parseFloat(item.price).toFixed(2)}</td>
+                    <td>$${(item.quantity * parseFloat(item.price)).toFixed(2)}</td>
+                `;
+                tableBody.appendChild(row);
+            });
+
+            // Display the total cost
+            document.getElementById("total-cost").innerText = "Total Cost: $" + data.total_cost.toFixed(2);
+
+            // Show the table
+            document.getElementById("product-table-container").style.display = "block";
+        }
+
+        // Get CSRF Token
+        function getCookie(name) {
+            let cookieValue = null;
+            if (document.cookie && document.cookie !== "") {
+                const cookies = document.cookie.split(";");
+                for (let i = 0; i < cookies.length; i++) {
+                    const cookie = cookies[i].trim();
+                    if (cookie.substring(0, name.length + 1) === name + "=") {
+                        cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                        break;
+                    }
+                }
+            }
+            return cookieValue;
+        }
+
+        // Event Listeners
+        document.getElementById("start-scanning").addEventListener("click", startScanner);
+        document.getElementById("make-billing").addEventListener("click", submitToBilling);
+    </script>
+{%endblock%}

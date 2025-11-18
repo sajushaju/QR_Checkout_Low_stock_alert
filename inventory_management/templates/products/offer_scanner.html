@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>QR Code Offer Checker</title>
+
+    <!-- jQuery CDN -->
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+
+    <!-- HTML5 QR Code Library -->
+    <script src="https://cdn.jsdelivr.net/npm/html5-qrcode/minified/html5-qrcode.min.js"></script>
+
+    <!-- Styling -->
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 0;
+            padding: 0;
+            background-color: #f4f4f9;
+            color: #333;
+        }
+        header {
+            background-color: #007bff;
+            color: white;
+            padding: 15px;
+            text-align: center;
+        }
+        h1 {
+            font-size: 2em;
+            margin: 0;
+        }
+        .container {
+            max-width: 800px;
+            margin: 20px auto;
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
+        }
+        #qr-reader {
+            width: 100%;
+            max-width: 400px;
+            margin: 20px auto;
+        }
+        #result {
+            background: #f9f9f9;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            text-align: center;
+            margin-bottom: 20px;
+        }
+        button {
+            padding: 10px 20px;
+            font-size: 16px;
+            background: #007bff;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            margin: 5px 0;
+        }
+        button:hover {
+            background: #0056b3;
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <h1>Product Offer QR Code Scanner</h1>
+    </header>
+    <div class="container">
+        <!-- QR Code Scanner Section -->
+        <h2>Scan Product QR Code to Check Offer</h2>
+        <div id="qr-reader"></div>
+        <div id="result">Scan a QR code to check the product offer.</div>
+
+        <!-- Control Buttons -->
+        <button id="start-scanning">Start Scanning</button>
+        <button id="stop-scanning" disabled>Stop Scanning</button>
+    </div>
+
+    <!-- JavaScript Code -->
+    <script>
+        let html5QrCode;
+
+        function startScanner() {
+            html5QrCode = new Html5Qrcode("qr-reader");
+
+            html5QrCode.start(
+                { facingMode: "environment" },
+                { fps: 10, qrbox: 250 },
+                (decodedText) => {
+                    try {
+                        const productData = JSON.parse(decodedText);
+                        fetchOfferDetails(productData.product_id);
+                    } catch (error) {
+                        alert("Invalid QR Code data!");
+                    }
+                },
+                (errorMessage) => {
+                    console.log("QR Code scan error: ", errorMessage);
+                }
+            ).then(() => {
+                document.getElementById("start-scanning").disabled = true;
+                document.getElementById("stop-scanning").disabled = false;
+            }).catch((err) => {
+                console.error("Error starting scanner: ", err);
+            });
+        }
+
+        function stopScanner() {
+            if (html5QrCode) {
+                html5QrCode.stop().then(() => {
+                    document.getElementById("start-scanning").disabled = false;
+                    document.getElementById("stop-scanning").disabled = true;
+                    document.getElementById("result").innerText = "Scanning stopped.";
+                }).catch((err) => {
+                    console.error("Error stopping scanner: ", err);
+                });
+            }
+        }
+
+        function fetchOfferDetails(productId) {
+            // Example fetch for offer details from the server
+            fetch(`/check-offer/${productId}/`)
+                .then(response => response.json())
+                .then(data => {
+                    const resultDiv = document.getElementById("result");
+                    if (data.has_offer) {
+                        resultDiv.innerHTML = `
+                            <p><strong>Product ID:</strong> ${productId}</p>
+                            <p><strong>Discount:</strong> ${data.discount_percentage}%</p>
+                            <p><strong>Discounted Price:</strong> $${data.discounted_price.toFixed(2)}</p>
+                        `;
+                    } else {
+                        resultDiv.innerHTML = `<p>No offers available for this product.</p>`;
+                    }
+                })
+                .catch(error => {
+                    console.error(error);
+                    document.getElementById("result").innerHTML = `<p>Error fetching offer details.</p>`;
+                });
+        }
+
+        document.getElementById("start-scanning").addEventListener("click", startScanner);
+        document.getElementById("stop-scanning").addEventListener("click", stopScanner);
+    </script>
+</body>
+</html>

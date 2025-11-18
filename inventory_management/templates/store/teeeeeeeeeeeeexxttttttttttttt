@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Checkout - Scan QR Code</title>
+
+    <!-- jQuery -->
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <!-- HTML5 QR Code Library -->
+    <script src="https://cdn.jsdelivr.net/npm/html5-qrcode/minified/html5-qrcode.min.js"></script>
+</head>
+<body>
+
+    <h1>Checkout</h1>
+
+    <!-- QR Code Scanning Section -->
+    <div id="qr-reader" style="width: 500px; height: 500px;"></div>
+    <div id="result">Scan a QR Code to confirm your order</div>
+
+    <!-- Button to Start Scanning -->
+    <button id="start-scanning">Start Scanning</button>
+    <button id="make-billing" disabled>Billing</button>
+
+    <!-- Product Details Table -->
+    <table id="product-table" style="width: 100%; border: 1px solid black; margin-top: 20px; display: none;">
+        <thead>
+            <tr>
+                <th>Product</th>
+                <th>Quantity</th>
+                <th>Price</th>
+                <th>Total</th>
+            </tr>
+        </thead>
+        <tbody>
+            <!-- Product rows will be inserted here -->
+        </tbody>
+    </table>
+
+    <!-- Total Cost -->
+    <div id="total-cost" style="font-size: 20px; margin-top: 20px;"></div>
+
+    <script type="text/javascript">
+        let html5QrCode;
+        let scannedData = null;
+
+        // Initialize QR Code Scanner
+        function startScanner() {
+            html5QrCode = new Html5Qrcode("qr-reader");
+
+            // Start scanning
+            html5QrCode.start(
+                { facingMode: "environment" },
+                { fps: 10, qrbox: 250 },
+                (decodedText) => {
+                    console.log("Scanned QR Data:", decodedText);
+                    document.getElementById("result").innerText = "QR Code Data: " + decodedText;
+
+                    // Enable the "Make Billing" button
+                    document.getElementById("make-billing").disabled = false;
+                    scannedData = decodedText;
+
+                    // Stop scanning after a successful scan
+                    stopScanner();
+                },
+                (errorMessage) => {
+                    console.error("QR Error:", errorMessage);
+                }
+            ).catch((err) => {
+                console.error("Error initializing scanner:", err);
+            });
+        }
+
+        // Stop the QR scanner
+        function stopScanner() {
+            if (html5QrCode) {
+                html5QrCode.stop().then(() => {
+                    console.log("Scanner stopped.");
+                }).catch((err) => {
+                    console.error("Error stopping scanner:", err);
+                });
+            }
+        }
+
+        // Submit data for billing
+        function submitToBilling() {
+            // Parse the scanned QR data into JSON
+            let qrData;
+            try {
+                qrData = JSON.parse(scannedData); // Ensure the scannedData is parsed correctly
+            } catch (error) {
+                console.error("Error parsing scanned QR data:", error);
+                return;
+            }
+
+            fetch("/scan_customer_qr/", {  // Make sure this matches the URL in your Django view
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json",
+                    "X-CSRFToken": getCookie("csrftoken"),
+                },
+                body: JSON.stringify({ qr_data: qrData }), // Send the parsed JSON as 'qr_data'
+            })
+            .then((response) => {
+                if (response.ok) {
+                    return response.json(); // Process JSON response
+                } else {
+                    console.error("Error response from backend:", response);
+                    throw new Error("Failed to process billing.");
+                }
+            })
+            .then((data) => {
+                if (data.message) {
+                    displayBillingData(data);  // Call function to display billing data in a table
+                } else {
+                    console.log("Error in response data", data);
+                }
+            })
+            .catch((error) => console.error("Error processing billing:", error));
+        }
+
+        // Display billing data in a table
+        function displayBillingData(data) {
+            const productTable = document.getElementById("product-table");
+            const tableBody = productTable.querySelector("tbody");
+
+            // Clear previous rows
+            tableBody.innerHTML = "";
+
+            // Add rows for each product
+            data.products.forEach(item => {
+                const row = document.createElement("tr");
+                row.innerHTML = `
+                    <td>${item.products}</td>
+                    <td>${item.quantity}</td>
+                    <td>${item.price}</td>
+                    <td>${(item.quantity * parseFloat(item.price)).toFixed(2)}</td>
+                `;
+                tableBody.appendChild(row);
+            });
+
+            // Display the total cost
+            document.getElementById("total-cost").innerText = "Total Cost: " + data.total_cost.toFixed(2);
+
+            // Show the table
+            productTable.style.display = "table";
+        }
+
+        // Get CSRF Token
+        function getCookie(name) {
+            let cookieValue = null;
+            if (document.cookie && document.cookie !== "") {
+                const cookies = document.cookie.split(";");
+                for (let i = 0; i < cookies.length; i++) {
+                    const cookie = cookies[i].trim();
+                    if (cookie.substring(0, name.length + 1) === name + "=") {
+                        cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                        break;
+                    }
+                }
+            }
+            return cookieValue;
+        }
+
+        // Event Listeners
+        document.getElementById("start-scanning").addEventListener("click", startScanner);
+        document.getElementById("make-billing").addEventListener("click", submitToBilling);
+    </script>
+</body>
+</html>

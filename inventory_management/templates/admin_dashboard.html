@@ -1,0 +1,159 @@
+{% extends 'base.html' %}
+{% block title %}
+    Staff Dashboard
+{% endblock %}
+
+{% block content %}
+
+<div class="pcoded-content">
+    <!-- Page-header start -->
+    <div class="page-header">
+        <div class="page-block">
+            <div class="row align-items-center">
+                <div class="col-md-8">
+                    <div class="page-header-title">
+                        <h5 class="m-b-10">Admin Dashboard</h5>
+                        <p class="m-b-0">Track and manage all your data's in one place</p>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <ul class="breadcrumb">
+                        <li class="breadcrumb-item">
+                            <a href="{% url 'admin_dashboard'%}"> <i class="fa fa-home"></i> </a>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="pcoded-inner-content">
+        <!-- Main-body start -->
+        <div class="main-body">
+            <div class="page-wrapper">
+                <h1>Admin Dashboard</h1>
+            </div>
+            <section class="section dashboard">
+                <div class="row">
+
+                    <!-- Total Products -->
+                    <div class="col-lg-4 col-md-6 col-sm-12 mb-4">
+                        <div class="card text-center">
+                            <div class="card-body">
+                                <a href="{% url 'product' %}">
+                                    <h5 class="card-title">Total Products</h5>
+                                    <!-- Icon -->
+                                    <div class="my-3">
+                                        <i class="bi bi-box text-primary" style="font-size: 2rem;"></i>
+                                    </div>
+                                    <!-- Count -->
+                                    <div class="badge bg-primary rounded-circle p-3 mx-auto" style="width: 60px; height: 60px; display: flex; align-items: center; justify-content: center; font-size: 1.2rem;">
+                                        {{ total_products }}
+                                    </div>
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Low Stock Items -->
+                    <div class="col-lg-4 col-md-6 col-sm-12 mb-4">
+                        <div class="card text-center">
+                            <div class="card-body">
+                                <a href="{% url 'low_stock_items' %}">
+                                    <h5 class="card-title">Low Stock Items</h5>
+                                    <!-- Icon -->
+                                    <div class="my-3">
+                                        <i class="bi bi-exclamation-triangle text-warning" style="font-size: 2rem;"></i>
+                                    </div>
+                                    <!-- Count -->
+                                    <div class="badge bg-warning rounded-circle p-3 mx-auto" style="width: 60px; height: 60px; display: flex; align-items: center; justify-content: center; font-size: 1.2rem;">
+                                        {{ low_stock_items }}
+                                    </div>
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Expired Products -->
+                    <div class="col-lg-4 col-md-6 col-sm-12 mb-4">
+                        <div class="card text-center">
+                            <div class="card-body">
+                                <a href="{% url 'expired_products' %}">
+                                    <h5 class="card-title">Expired Products</h5>
+                                    <!-- Icon -->
+                                    <div class="my-3">
+                                        <i class="bi bi-file-excel text-danger" style="font-size: 2rem;"></i>
+                                    </div>
+                                    <!-- Count -->
+                                    <div class="badge bg-danger rounded-circle p-3 mx-auto" style="width: 60px; height: 60px; display: flex; align-items: center; justify-content: center; font-size: 1.2rem;">
+                                        {{ expired_products }}
+                                    </div>
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Products Nearing Expiration -->
+                    <div class="col-lg-4 col-md-6 col-sm-12 mb-4">
+                        <div class="card text-center">
+                            <div class="card-body">
+                                <a href="{% url 'nearing_expiration_products' %}">
+                                    <h5 class="card-title">Nearing Expiration</h5>
+                                    <!-- Icon -->
+                                    <div class="my-3">
+                                        <i class="bi bi-calendar-x text-success" style="font-size: 2rem;"></i>
+                                    </div>
+                                    <!-- Count -->
+                                    <div class="badge bg-success rounded-circle p-3 mx-auto" style="width: 60px; height: 60px; display: flex; align-items: center; justify-content: center; font-size: 1.2rem;">
+                                        {{ nearing_expiration }}
+                                    </div>
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Total Managers -->
+                    <div class="col-lg-4 col-md-6 col-sm-12 mb-4">
+                        <div class="card text-center">
+                            <div class="card-body">
+                                <a href="{% url 'manager-display' %}">
+                                    <h5 class="card-title">Total Managers</h5>
+                                    <!-- Icon -->
+                                    <div class="my-3">
+                                        <i class="bi bi-person-badge-fill text-info" style="font-size: 2rem;"></i>
+                                    </div>
+                                    <!-- Count -->
+                                    <div class="badge bg-info rounded-circle p-3 mx-auto" style="width: 60px; height: 60px; display: flex; align-items: center; justify-content: center; font-size: 1.2rem;">
+                                        {{ manager_count }}
+                                    </div>
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Total Staff -->
+                    <div class="col-lg-4 col-md-6 col-sm-12 mb-4">
+                        <div class="card text-center">
+                            <div class="card-body">
+                                <a href="{% url 'staff-display' %}">
+                                    <h5 class="card-title">Total Staff</h5>
+                                    <!-- Icon -->
+                                    <div class="my-3">
+                                        <i class="bi bi-file-person-fill text-secondary" style="font-size: 2rem;"></i>
+                                    </div>
+                                    <!-- Count -->
+                                    <div class="badge bg-secondary rounded-circle p-3 mx-auto" style="width: 60px; height: 60px; display: flex; align-items: center; justify-content: center; font-size: 1.2rem;">
+                                        {{ staff_count }}
+                                    </div>
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+
+                </div>
+            </section>
+        </div>
+    </div>
+</div>
+
+{% endblock %}

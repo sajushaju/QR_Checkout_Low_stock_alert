@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Billing Page</title>
+</head>
+<body>
+    <h1>Billing Details</h1>
+
+    <!-- Product Table -->
+    <table id="product-table" style="display:none;">
+        <thead>
+            <tr>
+                <th>Product</th>
+                <th>Quantity</th>
+                <th>Price</th>
+                <th>Total</th>
+            </tr>
+        </thead>
+        <tbody></tbody>
+    </table>
+
+    <!-- Total Cost Display -->
+    <div id="total-cost"></div>
+
+    <script type="text/javascript">
+        // Assuming the data is passed in from the view
+        const data = {
+            "products": {{ products|safe }},
+            "total_cost": {{ total_cost }}
+        };
+
+        displayBillingData(data);
+
+        function displayBillingData(data) {
+            const productTable = document.getElementById("product-table");
+            const tableBody = productTable.querySelector("tbody");
+
+            // Clear previous rows
+            tableBody.innerHTML = "";
+
+            // Add rows for each product
+            data.products.forEach(item => {
+                const row = document.createElement("tr");
+                row.innerHTML = `
+                    <td>${item.products}</td>
+                    <td>${item.quantity}</td>
+                    <td>${item.price}</td>
+                    <td>${(item.quantity * parseFloat(item.price)).toFixed(2)}</td>
+                `;
+                tableBody.appendChild(row);
+            });
+
+            // Display the total cost
+            document.getElementById("total-cost").innerText = "Total Cost: " + data.total_cost.toFixed(2);
+
+            // Show the table
+            productTable.style.display = "table";
+        }
+    </script>
+</body>
+</html>

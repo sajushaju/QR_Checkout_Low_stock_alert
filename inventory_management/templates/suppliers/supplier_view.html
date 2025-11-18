@@ -1,0 +1,52 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block content %}
+
+<div class="pcoded-content">
+    <!-- Page-header start -->
+    <div class="page-header">
+        <div class="page-block">
+            <div class="row align-items-center">
+                <div class="col-md-8">
+                    <div class="page-header-title">
+                        <h5 class="m-b-10">Supplier Details</h5>
+                        <p class="m-b-0">Supper details are displayed below</p>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <ul class="breadcrumb">
+                        <li class="breadcrumb-item">
+                            <a href="#"><i class="fa fa-home"></i></a>
+                        </li>
+                        <li class="breadcrumb-item active">Supplier Form</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+    <!-- Page-header end -->
+
+    <!-- Main-body start -->
+    <div class="main-body">
+        <div class="page-wrapper">
+            <section class="section">
+                <div id="main-div" class="d-flex justify-content-center">
+                    <!-- Business Card Style -->
+                    <div class="card shadow-sm" style="width: 25rem; border: 1px solid #ddd; border-radius: 10px; overflow: hidden;">
+                        <div class="card-header bg-primary text-white text-center">
+                            <h4 class="card-title">{{ supplier.name }}</h4>
+                        </div>
+                        <div class="card-body">
+                            <p><strong>Contact Number:</strong> {{ supplier.contact_number }}</p>
+                            <p><strong>Email:</strong> <a href="mailto:{{ supplier.email }}">{{ supplier.email }}</a></p>
+                            <p><strong>Address:</strong> {{ supplier.address }}</p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </div>
+    </div>
+    <!-- Main-body end -->
+</div>
+
+{% endblock %}

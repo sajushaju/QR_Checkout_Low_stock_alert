@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>QR Code Scanner</title>
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/html5-qrcode/minified/html5-qrcode.min.js"></script>
+</head>
+<body>
+    <h1>Scan Multiple Products</h1>
+
+    <div id="qr-reader" style="width: 500px; height: 500px;"></div>
+    <div id="result">Scan QR codes for products</div>
+
+    <button id="start-scanning">Start Scanning</button>
+    <button id="stop-scanning" disabled>Stop Scanning</button>
+
+    <script type="text/javascript">
+      let scanner;
+      let productsList = [];  // Array to store product data
+
+      function startScanner() {
+        const html5QrCode = new Html5Qrcode("qr-reader");
+
+        // Start scanning with the back camera
+        scanner = html5QrCode.start(
+          { facingMode: "environment" }, // Camera setup
+          {
+            fps: 10,    // Frames per second
+            qrbox: 250  // Size of scanning area
+          },
+          // On success callback
+          (decodedText, decodedResult) => {
+            console.log(decodedText);  // Product data in string form
+            document.getElementById("result").innerText = "Scanned Product: " + decodedText;
+
+            // Add scanned product to the list
+            productsList.push(decodedText);
+            console.log("Products List:", productsList);
+
+            // You can send the batch to backend after scanning is complete, or on-demand
+          },
+          // On error callback
+          (errorMessage) => {
+            console.error(errorMessage);
+          }
+        ).catch(err => {
+          console.error('Error initializing QR scanner:', err);
+        });
+
+        // Disable start scanning button
+        document.getElementById("stop-scanning").disabled = false;
+        document.getElementById("start-scanning").disabled = true;
+      }
+
+      // Function to stop the scanner
+      function stopScanner() {
+        if (scanner) {
+          scanner.stop().then(() => {
+            console.log("Scanner stopped.");
+            document.getElementById("stop-scanning").disabled = true;
+            document.getElementById("start-scanning").disabled = false;
+            document.getElementById("result").innerText = "Scanning stopped.";
+          }).catch((err) => {
+            console.error("Error stopping the scanner:", err);
+          });
+        }
+      }
+
+      // Function to send selected products to Django backend
+      function sendDataToBackend() {
+        if (productsList.length === 0) {
+          alert("Please scan some products first.");
+          return;
+        }
+
+        fetch("/process_qr/", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify({ products: productsList })
+        })
+        .then(response => response.json())
+        .then(data => {
+          console.log("Server Response:", data);
+          document.getElementById("result").innerText = "Server Response: " + JSON.stringify(data);
+        })
+        .catch(error => {
+          console.error("Error sending data to backend:", error);
+        });
+      }
+
+      // Add event listeners
+      document.getElementById("start-scanning").addEventListener("click", startScanner);
+      document.getElementById("stop-scanning").addEventListener("click", stopScanner);
+
+
+      const sendButton = document.createElement("button");
+      sendButton.innerHTML = "Send Products to Backend";
+      sendButton.addEventListener("click", sendDataToBackend);
+      document.body.appendChild(sendButton);
+    </script>
+</body>
+</html>

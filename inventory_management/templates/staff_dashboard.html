@@ -1,0 +1,115 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block content %}
+<div class="pcoded-content">
+    <!-- Page-header start -->
+    <div class="page-header">
+        <div class="page-block">
+            <div class="row align-items-center">
+                <div class="col-md-8">
+                    <div class="page-header-title">
+                        <h5 class="m-b-10">Inventory Management Dashboard</h5>
+                        <p class="m-b-0">Track and manage all your inventory data in one place</p>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <ul class="breadcrumb">
+                        <li class="breadcrumb-item">
+                            <a href="#"> <i class="fa fa-home"></i> </a>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+    <!-- Page-header end -->
+
+    <!-- Main-body start -->
+    <div class="main-body">
+        <div class="page-wrapper">
+            <!-- Row for all cards -->
+            <div class="row">
+                <!-- Low Stock Items -->
+                <div class="col-lg-6 col-md-6 col-sm-12 mb-4">
+                    <div class="card text-center">
+                        <div class="card-body">
+                            <a href="{% url 'low_stock_items' %}">
+                                <h5 class="card-title">Low Stock Items</h5>
+                                <!-- Icon -->
+                                <div class="my-3">
+                                    <i class="bi bi-exclamation-triangle text-danger" style="font-size: 2rem;"></i>
+                                </div>
+                                <!-- Count -->
+                                <div class="badge bg-danger rounded-circle p-3 mx-auto" style="width: 60px; height: 60px; display: flex; align-items: center; justify-content: center; font-size: 1.2rem;">
+                                    {{ low_stock_items }}
+                                </div>
+                            </a>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Expired Products -->
+                <div class="col-lg-6 col-md-6 col-sm-12 mb-4">
+                    <div class="card text-center">
+                        <div class="card-body">
+                            <a href="{% url 'expired_products' %}">
+                                <h5 class="card-title">Expired Products</h5>
+                                <!-- Icon -->
+                                <div class="my-3">
+                                    <i class="bi bi-file-excel text-warning" style="font-size: 2rem;"></i>
+                                </div>
+                                <!-- Count -->
+                                <div class="badge bg-warning rounded-circle p-3 mx-auto" style="width: 60px; height: 60px; display: flex; align-items: center; justify-content: center; font-size: 1.2rem;">
+                                    {{ expired_products }}
+                                </div>
+                            </a>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Stockout -->
+                <div class="col-lg-6 col-md-6 col-sm-12 mb-4">
+                    <div class="card text-center">
+                        <div class="card-body">
+                            <a href="{% url 'stockout'%}">
+                                <h5 class="card-title">Stockout</h5>
+                                <!-- Icon -->
+                                <div class="my-3">
+                                    <i class="bi bi-calendar-x text-primary" style="font-size: 2rem;"></i>
+                                </div>
+                                <!-- Count -->
+                                <div class="badge bg-primary rounded-circle p-3 mx-auto" style="width: 60px; height: 60px; display: flex; align-items: center; justify-content: center; font-size: 1.2rem;">
+                                    {{ stockouts }}
+                                </div>
+                            </a>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Products Nearing Expiration -->
+                <div class="col-lg-6 col-md-6 col-sm-12 mb-4">
+                    <div class="card text-center">
+                        <div class="card-body">
+                            <a href="{% url 'nearing_expiration_products' %}">
+                                <h5 class="card-title">Nearing Expiration</h5>
+                                <!-- Icon -->
+                                <div class="my-3">
+                                    <i class="bi bi-calendar-x text-success" style="font-size: 2rem;"></i>
+                                </div>
+                                <!-- Count -->
+                                <div class="badge bg-success rounded-circle p-3 mx-auto" style="width: 60px; height: 60px; display: flex; align-items: center; justify-content: center; font-size: 1.2rem;">
+                                    {{ nearing_expiration }}
+                                </div>
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <!-- End of Row -->
+
+        </div>
+    </div>
+    <!-- Main-body end -->
+</div>
+{% endblock %}
